@@ -1,12 +1,13 @@
+
 "use client";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ApiError, getMission } from "@/lib/api";
 import type { DefectReport, Mission, ReplayStep } from "@/types/synthux";
 
-export default function MissionDetailPage() {
+function MissionDetailContent() {
   const params = useParams<{ id: string }>();
   const missionId = params.id;
 
@@ -81,7 +82,6 @@ export default function MissionDetailPage() {
         </div>
       ) : mission ? (
         <div className="space-y-6">
-          {/* Summary */}
           <section className="grid gap-4 rounded-xl border border-white/10 bg-[#0b0f18] p-5 md:grid-cols-4">
             <div>
               <p className="text-xs text-gray-500">Target URL</p>
@@ -109,7 +109,6 @@ export default function MissionDetailPage() {
             </div>
           </section>
 
-          {/* Session Replay */}
           <section className="rounded-xl border border-white/10 bg-[#0b0f18] p-6">
             <h3 className="text-sm font-semibold">Session Replay</h3>
             <p className="mt-1 text-xs text-gray-500">
@@ -176,7 +175,6 @@ export default function MissionDetailPage() {
             )}
           </section>
 
-          {/* Mission Defects */}
           <section className="rounded-xl border border-white/10 bg-[#0b0f18] p-6">
             <h3 className="text-sm font-semibold">Detected Defects</h3>
             {defects.length === 0 ? (
@@ -209,5 +207,19 @@ export default function MissionDetailPage() {
         </div>
       ) : null}
     </main>
+  );
+}
+
+export default function MissionDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-7xl px-6 py-8 text-sm text-gray-400">
+          Loading mission details...
+        </main>
+      }
+    >
+      <MissionDetailContent />
+    </Suspense>
   );
 }
