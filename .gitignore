@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js
+frontend/.next/
+frontend/out/
+frontend/build/
+
+# Build output
+backend/dist/
+coverage/
+build/
+
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+**/.env.example
+
+# Local storage and credentials
+.local-storage/
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Deployment
+.vercel/
+
+# OS files
+.DS_Store
+
+# Allow safe environment templates
+!**/.env.example

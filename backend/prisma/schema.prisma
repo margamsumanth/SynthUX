@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email     String    @unique
+  fullName  String    @map("full_name")
+  role      String    @default("developer")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  projects  Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String
+  baseUrl    String    @map("base_url")
+  githubRepo String?   @map("github_repo")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missions   Mission[]
+
+  @@index([userId], map: "idx_projects_user_id")
+  @@map("projects")
+}
+
+model Mission {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String?      @map("project_id") @db.Uuid
+  targetUrl   String       @map("target_url")
+  status      String       @default("pending")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt   DateTime?    @map("started_at") @db.Timestamptz(6)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(6)
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  agents      Agent[]
+  testResult  TestResult?
+  defects     Defect[]
+  screenshots Screenshot[]
+  telemetry   Telemetry[]
+
+  @@index([status, createdAt(sort: Desc)], map: "idx_missions_status_created")
+  @@map("missions")
+}
+
+model Agent {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  missionId    String         @map("mission_id") @db.Uuid
+  persona      String
+  personaLabel String         @map("persona_label")
+  status       String         @default("idle")
+  currentUrl   String         @map("current_url")
+  stepCount    Int            @default(0) @map("step_count")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  mission      Mission        @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  sessions     AgentSession[]
+  defects      Defect[]
+  telemetry    Telemetry[]
+
+  @@index([missionId], map: "idx_agents_mission_id")
+  @@map("agents")
+}
+
+model AgentSession {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  agentId        String       @map("agent_id") @db.Uuid
+  viewportWidth  Int          @default(1280) @map("viewport_width")
+  viewportHeight Int          @default(800) @map("viewport_height")
+  browserName    String       @default("chromium") @map("browser_name")
+  startedAt      DateTime     @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt        DateTime?    @map("ended_at") @db.Timestamptz(6)
+  agent          Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  screenshots    Screenshot[]
+
+  @@map("agent_sessions")
+}
+
+model TestResult {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  missionId    String   @unique @map("mission_id") @db.Uuid
+  totalSteps   Int      @default(0) @map("total_steps")
+  totalDefects Int      @default(0) @map("total_defects")
+  uxScore      Int?     @map("ux_score")
+  summary      String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  mission      Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@map("test_results")
+}
+
+model Defect {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  missionId   String       @map("mission_id") @db.Uuid
+  agentId     String?      @map("agent_id") @db.Uuid
+  title       String
+  description String
+  severity    String
+  category    String
+  pageUrl     String       @map("page_url")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  mission     Mission      @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  agent       Agent?       @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  githubIssue GithubIssue?
+
+  @@index([missionId, severity], map: "idx_defects_mission_severity")
+  @@map("defects")
+}
+
+model Screenshot {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  missionId  String        @map("mission_id") @db.Uuid
+  sessionId  String?       @map("session_id") @db.Uuid
+  stepNumber Int           @map("step_number")
+  pageUrl    String        @map("page_url")
+  s3Bucket   String        @map("s3_bucket")
+  s3Key      String        @map("s3_key")
+  capturedAt DateTime      @default(now()) @map("captured_at") @db.Timestamptz(6)
+  mission    Mission       @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  session    AgentSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([missionId, stepNumber], map: "idx_screenshots_mission_step")
+  @@map("screenshots")
+}
+
+model Telemetry {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  missionId String   @map("mission_id") @db.Uuid
+  agentId   String?  @map("agent_id") @db.Uuid
+  eventType String   @map("event_type")
+  message   String
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  mission   Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  agent     Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([missionId, createdAt(sort: Desc)], map: "idx_telemetry_mission_created")
+  @@map("telemetry")
+}
+
+model GithubIssue {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defectId     String   @unique @map("defect_id") @db.Uuid
+  repoFullName String   @map("repo_full_name")
+  issueNumber  Int      @map("issue_number")
+  issueUrl     String   @map("issue_url")
+  prNumber     Int?     @map("pr_number")
+  prUrl        String?  @map("pr_url")
+  syncStatus   String   @default("open") @map("sync_status")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  defect       Defect   @relation(fields: [defectId], references: [id], onDelete: Cascade)
+
+  @@map("github_issues")
+}
