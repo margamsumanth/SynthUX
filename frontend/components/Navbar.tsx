@@ -1,8 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { checkBackendHealth } from "@/lib/api";
 
 type HealthState = "checking" | "online" | "offline";
@@ -13,7 +14,7 @@ const NAV_ITEMS = [
   { href: "/defects", label: "Defects" },
 ];
 
-export function Navbar() {
+function NavbarContent() {
   const pathname = usePathname();
   const [health, setHealth] = useState<HealthState>("checking");
 
@@ -94,5 +95,17 @@ export function Navbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+export function Navbar() {
+  return (
+    <Suspense
+      fallback={
+        <header className="min-h-20 border-b border-white/10 bg-[#080b12]" />
+      }
+    >
+      <NavbarContent />
+    </Suspense>
   );
 }
